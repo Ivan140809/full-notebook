@@ -5,14 +5,61 @@
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  background: var(--night);
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 700ms ease, visibility 0s 700ms;
+}
+
+
+[data-theme="dark"] .scene-dark,
+[data-theme="light"] .scene-light {
+  visibility: visible;
+  transition: opacity 700ms ease;
+}
+
+[data-theme="dark"][data-scene="menu"] .scene-menu.scene-dark,
+[data-theme="light"][data-scene="menu"] .scene-menu.scene-light,
+[data-theme="dark"][data-scene="calendar"] .scene-calendar.scene-dark,
+[data-theme="light"][data-scene="calendar"] .scene-calendar.scene-light {
+  opacity: 1;
+  --motion: running;
+}
+
+.scene-menu.scene-dark {
   background:
     radial-gradient(34% 46% at 72% 24%, rgb(124 62 210 / 0.34), transparent),
     radial-gradient(30% 40% at 26% 78%, rgb(214 92 66 / 0.2), transparent),
-    radial-gradient(36% 44% at 62% 62%, rgb(32 140 170 / 0.26), transparent),
-    var(--night);
+    radial-gradient(36% 44% at 62% 62%, rgb(32 140 170 / 0.26), transparent);
 }
 
-.backdrop img {
+.scene-menu.scene-light {
+  background:
+    radial-gradient(34% 46% at 72% 24%, rgb(214 150 250 / 0.26), transparent),
+    radial-gradient(30% 40% at 26% 78%, rgb(255 178 150 / 0.26), transparent),
+    radial-gradient(36% 44% at 62% 62%, rgb(130 222 236 / 0.24), transparent);
+}
+
+.scene-calendar.scene-dark {
+  background:
+    radial-gradient(40% 50% at 18% 12%, rgb(118 48 190 / 0.38), transparent),
+    radial-gradient(34% 40% at 78% 66%, rgb(214 92 66 / 0.24), transparent),
+    radial-gradient(40% 46% at 36% 52%, rgb(32 120 160 / 0.28), transparent);
+}
+
+.scene-calendar.scene-light {
+  background:
+    radial-gradient(40% 50% at 18% 12%, rgb(206 158 250 / 0.32), transparent),
+    radial-gradient(34% 40% at 78% 66%, rgb(255 182 156 / 0.32), transparent),
+    radial-gradient(40% 46% at 36% 52%, rgb(140 222 238 / 0.28), transparent);
+}
+
+.scene img {
   position: absolute;
   inset: -8%;
   width: 116%;
@@ -20,16 +67,21 @@
   object-fit: cover;
   will-change: transform;
   animation: drift 26s ease-in-out infinite alternate;
+  animation-play-state: var(--motion, paused);
 }
 
-.backdrop img:nth-child(2) {
+.scene img:nth-child(2) {
   animation-name: drift-back;
   animation-duration: 34s;
 }
 
-.backdrop img:nth-child(3) {
+.scene img:nth-child(3) {
   animation-name: float;
   animation-duration: 19s;
+}
+
+.scene-calendar img:nth-child(3) {
+  animation-name: hover;
 }
 
 @keyframes drift {
@@ -42,9 +94,34 @@
   to { transform: translate(-3%, -2%) rotate(-2.5deg) scale(1); }
 }
 
+/* En el menú giran los anillos; en el calendario flotan las burbujas. */
 @keyframes float {
   from { transform: rotate(-9deg) scale(0.97); }
   to { transform: rotate(9deg) scale(1.05); }
+}
+
+@keyframes hover {
+  from { transform: translate(0, 2.5%) rotate(-1.5deg); }
+  to { transform: translate(-1.5%, -3%) rotate(2deg); }
+}
+
+
+.flight {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#app {
+  transition: opacity 420ms ease;
+}
+
+[data-flying] #app {
+  opacity: 0;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

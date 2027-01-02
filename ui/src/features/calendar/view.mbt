@@ -46,6 +46,7 @@ fn view(model : Model, back : @cmd.Cmd, emit : @cmd.Emit[Msg]) -> Html {
                 @components.back_icon(),
               ),
               span(model.calendar.name),
+              @components.theme_toggle(),
             ],
           ),
           h1(model.month.label()),

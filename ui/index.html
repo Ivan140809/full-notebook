@@ -1,10 +1,10 @@
 <!doctype html>
-<!-- page of the UI application -->
-<html lang="es">
+<html lang="es" data-theme="dark" data-scene="menu">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Full Notebook</title>
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles/tokens.css" />
     <link rel="stylesheet" href="/styles/base.css" />
     <link rel="stylesheet" href="/styles/background.css" />
@@ -13,11 +13,29 @@
   </head>
   <body>
     <div class="backdrop" aria-hidden="true">
-      <img src="/assets/threads.svg" alt="" />
-      <img src="/assets/ribbons.svg" alt="" />
-      <img src="/assets/rings.svg" alt="" />
+      <div class="scene scene-menu scene-dark">
+        <img src="/assets/threads.svg" alt="" />
+        <img src="/assets/ribbons.svg" alt="" />
+        <img src="/assets/rings.svg" alt="" />
+      </div>
+      <div class="scene scene-menu scene-light">
+        <img src="/assets/threads-light.svg" alt="" />
+        <img src="/assets/ribbons-light.svg" alt="" />
+        <img src="/assets/rings-light.svg" alt="" />
+      </div>
+      <div class="scene scene-calendar scene-dark">
+        <img src="/assets/flow-violet.svg" alt="" />
+        <img src="/assets/flow-cyan.svg" alt="" />
+        <img src="/assets/pebbles.svg" alt="" />
+      </div>
+      <div class="scene scene-calendar scene-light">
+        <img src="/assets/flow-violet-light.svg" alt="" />
+        <img src="/assets/flow-cyan-light.svg" alt="" />
+        <img src="/assets/pebbles-light.svg" alt="" />
+      </div>
     </div>
     <div id="app"></div>
+    <script type="module" src="/effects/index.js"></script>
     <script type="module" src="/_build/js/debug/build/main/main.js"></script>
   </body>
 </html>

@@ -8,6 +8,13 @@
   --surface: rgb(26 31 58 / 0.62);
   --surface-hover: rgb(46 50 92 / 0.72);
   --surface-solid: #1c1f40;
+  --panel-solid: #0e1224;
+  --cell: rgb(160 172 230 / 0.12);
+  --hover: rgb(255 255 255 / 0.16);
+  --tag: rgb(11 16 28 / 0.72);
+  --icon-halo: rgb(0 0 0 / 0.8);
+  --tint: 62%;
+  --tint-end: 46%;
   --text: #eceefa;
   --muted: #aab2d0;
   --border: rgb(160 172 230 / 0.2);
@@ -17,4 +24,28 @@
   --light: linear-gradient(120deg, #c08cff, var(--cyan));
   --radius: 14px;
   --radius-panel: 28px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --night: #f7f8fd;
+  --violet: #8a4fe0;
+  --cyan: #0e88a6;
+  --coral: #d9583c;
+  --panel: rgb(255 255 255 / 0.84);
+  --surface: rgb(255 255 255 / 0.66);
+  --surface-hover: rgb(236 236 253 / 0.9);
+  --surface-solid: #ffffff;
+  --panel-solid: #ffffff;
+  --cell: rgb(92 104 180 / 0.1);
+  --hover: rgb(60 50 140 / 0.12);
+  --tag: rgb(255 255 255 / 0.86);
+  --icon-halo: rgb(255 255 255 / 0.9);
+  --tint: 42%;
+  --tint-end: 30%;
+  --text: #1d2145;
+  --muted: #545c82;
+  --border: rgb(84 96 170 / 0.24);
+  --danger: #b5331c;
+  --light: linear-gradient(120deg, #c79bff, #74dbea);
 }
