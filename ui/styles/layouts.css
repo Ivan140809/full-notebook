@@ -43,6 +43,13 @@
   min-width: 0;
 }
 
+.menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .menu-main h1 {
   font-size: clamp(1.75rem, 4vw, 2.75rem);
   font-weight: 400;
@@ -66,8 +73,8 @@
   border: 1px solid var(--border);
   border-radius: 22px;
   background:
-    radial-gradient(95% 75% at 100% 0, color-mix(in srgb, var(--tone) 62%, transparent), transparent),
-    radial-gradient(90% 70% at 0 100%, color-mix(in srgb, var(--tone-end) 46%, transparent), transparent),
+    radial-gradient(95% 75% at 100% 0, color-mix(in srgb, var(--tone) var(--tint), transparent), transparent),
+    radial-gradient(90% 70% at 0 100%, color-mix(in srgb, var(--tone-end) var(--tint-end), transparent), transparent),
     var(--panel);
   transition: border-color 160ms, box-shadow 160ms, transform 160ms;
 }
@@ -113,7 +120,7 @@
 }
 
 .card-more:hover {
-  background: rgb(255 255 255 / 0.16);
+  background: var(--hover);
 }
 
 .card-end {
@@ -171,9 +178,8 @@
   display: grid;
   place-items: center;
   border-radius: 5px;
-  background: rgb(160 172 230 / 0.12);
+  background: var(--cell);
   color: var(--muted);
-  /* En miniaturas pequeñas los números no se leerían. */
   font-size: 0;
 }
 
@@ -182,7 +188,7 @@
   outline-offset: -1px;
 }
 
-/* En pantallas pequeñas el panel sube desde abajo, sobre el calendario. */
+
 .panel {
   position: fixed;
   inset: auto 0 0;
@@ -195,7 +201,7 @@
   overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
-  background: #0e1224;
+  background: var(--panel-solid);
   animation: panel-up 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -244,7 +250,7 @@
   overflow-wrap: anywhere;
 }
 
-.calendar-name span {
+.calendar-name > span {
   padding-left: 12px;
   border-left: 4px solid;
   border-image: linear-gradient(var(--tone), var(--tone-end)) 1;
@@ -265,7 +271,7 @@
   gap: 6px;
 }
 
-/* Dos nombres para el mismo gesto: al alternarlos, el navegador lo repite. */
+
 .month-odd {
   animation: turn-odd 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -316,7 +322,7 @@
   cursor: pointer;
 }
 
-/* Extiende el botón del número a toda la casilla. */
+
 .day-number::after {
   content: "";
   position: absolute;
@@ -353,7 +359,7 @@
   gap: 4px;
 }
 
-/* En móvil solo se ve el color: al tocar el día se abre la lista. */
+
 .chip {
   width: 16px;
   height: 6px;
@@ -468,7 +474,7 @@
     grid-template-columns: minmax(0, 1fr) 372px;
   }
 
-  /* El mes llena la ventana y sus semanas se reparten el alto. */
+  
   .month {
     flex: 1;
     grid-template-rows: auto;

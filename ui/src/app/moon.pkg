@@ -1,8 +1,10 @@
 import {
   "fullnotebook/ui/core/contracts",
+  "fullnotebook/ui/core/effects",
   "fullnotebook/ui/features/calendar",
   "fullnotebook/ui/features/calendars",
   "moonbit-community/rabbita",
+  "moonbit-community/rabbita/cmd",
   "moonbit-community/rabbita/html",
 }
 

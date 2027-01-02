@@ -49,7 +49,7 @@ fn view(
     },
     [
       section(class="menu-main", [
-        h1("Calendarios"),
+        div(class="menu-header", [h1("Calendarios"), @components.theme_toggle()]),
         if opened {
           div(hidden=true, "")
         } else {

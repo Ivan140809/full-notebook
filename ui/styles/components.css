@@ -125,7 +125,7 @@
 .icon {
   width: 20px;
   height: 20px;
-  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
+  filter: drop-shadow(0 0 2px var(--icon-halo));
 }
 
 .button-icon {
@@ -146,19 +146,74 @@
 }
 
 .blend-mix {
-  display: flex;
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
   align-items: center;
-  justify-content: space-between;
+  min-height: 48px;
   padding: 6px;
   border-radius: 24px;
   background: linear-gradient(90deg, var(--tone), var(--tone-end));
+  list-style: none;
+  cursor: pointer;
+}
+
+.blend-mix::-webkit-details-marker {
+  display: none;
 }
 
 .blend-mix span {
+  grid-column: 2;
+  justify-self: center;
   padding: 2px 12px;
   border-radius: 12px;
-  background: rgb(11 16 28 / 0.72);
+  background: var(--tag);
   font-size: 0.875rem;
+}
+
+.blend-mix .blend-more {
+  grid-column: 3;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.blend-wells {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.blend-well {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.blend-well input {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.blend-well input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.blend-well input::-webkit-color-swatch {
+  border: 0;
 }
 
 .toggle {
@@ -181,8 +236,30 @@
   gap: 4px;
 }
 
-/* Las ocho mezclas caben en una sola fila. */
+
 .blend .swatches {
   justify-content: space-between;
   gap: 4px;
+}
+
+.theme-toggle {
+  flex: none;
+  margin-left: auto;
+}
+
+.theme-toggle span {
+  display: grid;
+  padding: 0;
+  border: 0;
+}
+
+:root[data-theme="light"] .theme-sun,
+:root[data-theme="dark"] .theme-moon {
+  display: none;
+}
+
+
+.swatch-more .icon {
+  color: #fff;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
 }
