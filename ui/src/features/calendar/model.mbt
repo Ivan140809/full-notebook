@@ -12,33 +12,32 @@ pub(all) struct MilestoneForm {
 }
 
 ///|
+/// Lo que muestra el panel que se abre junto al calendario.
+#derive(Eq)
+pub(all) enum Panel {
+  Closed
+  /// Los hitos del día elegido.
+  Day
+  /// Un hito, por su id.
+  Detail(String)
+  Form
+}
+
+///|
 #derive(Eq)
 pub(all) struct Model {
+  calendar : @contracts.CalendarDto
   today : String
   month : @datetime.YearMonth
   selected : String
   milestones : Array[@contracts.MilestoneDto]
   form : MilestoneForm
-  /// Si los tres puntos del selector de color están desplegados.
-  more_colors : Bool
+  panel : Panel
   /// Id del hito que espera confirmación para eliminarse.
   deleting : String
   saving : Bool
   error : String
 }
-
-///|
-/// Colores rápidos del formulario.
-let palette : Array[(String, String)] = [
-  ("Azul", "#3366ff"),
-  ("Verde", "#2e9e5b"),
-  ("Amarillo", "#e0a800"),
-  ("Naranja", "#e8702a"),
-  ("Rojo", "#d64545"),
-  ("Rosa", "#d6459b"),
-  ("Morado", "#8250df"),
-  ("Gris", "#6b7280"),
-]
 
 ///|
 fn MilestoneForm::blank(date : String, color : String) -> MilestoneForm {
@@ -67,8 +66,9 @@ fn MilestoneForm::edit(milestone : @contracts.MilestoneDto) -> MilestoneForm {
 }
 
 ///|
-pub fn Model::new(today : String) -> Model {
+pub fn Model::new(calendar : @contracts.CalendarDto, today : String) -> Model {
   {
+    calendar,
     today,
     month: @datetime.YearMonth::from_iso(today).unwrap_or({
       year: 2027,
@@ -76,8 +76,8 @@ pub fn Model::new(today : String) -> Model {
     }),
     selected: today,
     milestones: [],
-    form: MilestoneForm::blank(today, palette[0].1),
-    more_colors: false,
+    form: MilestoneForm::blank(today, calendar.color),
+    panel: Closed,
     deleting: "",
     saving: false,
     error: "",
@@ -93,7 +93,10 @@ pub fn Model::milestones_on(
 }
 
 ///|
-/// Un color es personalizado si no está entre los rápidos.
-pub fn MilestoneForm::has_custom_color(self : MilestoneForm) -> Bool {
-  !palette.iter().any(entry => entry.1 == self.color)
+/// Hay algo escrito que se perdería al salir del formulario.
+fn MilestoneForm::in_progress(self : MilestoneForm) -> Bool {
+  self.editing != "" ||
+  self.title != "" ||
+  self.description != "" ||
+  self.location != ""
 }

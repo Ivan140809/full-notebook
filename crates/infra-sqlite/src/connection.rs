@@ -10,6 +10,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
     ),
     ("0010_single_calendar", include_str!("../migrations/0010_single_calendar.sql"),
     ),
+    ("0011_many_calendars", include_str!("../migrations/0011_many_calendars.sql"),
+    ),
+    ("0012_calendar_blend_and_end", include_str!("../migrations/0012_calendar_blend_and_end.sql"),
+    ),
 ];
 
 pub(crate) fn open(path: &Path) -> AppResult<Connection> {

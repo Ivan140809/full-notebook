@@ -34,5 +34,6 @@ macro_rules! entity_id {
         }
     };
 }
+entity_id!(CalendarId, "El id del calendario");
 entity_id!(MilestoneId, "El id del hito");
 entity_id!(EventId, "El id del evento");

@@ -1,5 +1,5 @@
 import {
-  "fullnotebook/ui/features/calendar",
+  "fullnotebook/ui/app",
   "moonbit-community/rabbita",
 }
 

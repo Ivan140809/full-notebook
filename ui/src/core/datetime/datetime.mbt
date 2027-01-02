@@ -83,9 +83,40 @@ pub fn YearMonth::date(self : YearMonth, day : Int32) -> String {
 ///|
 /// text as month year
 pub fn YearMonth::label(self : YearMonth) -> String {
-  let names = [
-    "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre",
-    "Octubre", "Noviembre", "Diciembre",
-  ]
-  "\{names[self.month - 1]} \{self.year}"
+  "\{month_names[self.month - 1]} \{self.year}"
+}
+
+///|
+let month_names : Array[String] = [
+  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre",
+  "Octubre", "Noviembre", "Diciembre",
+]
+
+///|
+let weekday_names : Array[String] = [
+  "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo",
+]
+
+///|
+/// Mes y día de una fecha AAAA-MM-DD.
+fn split_date(date : String) -> (YearMonth, Int32)? {
+  guard YearMonth::from_iso(date) is Some(month) else { return None }
+  guard date.split("-").to_array() is [_, _, day] else { return None }
+  let day = @string.parse_int(day) catch { _ => return None }
+  Some((month, day))
+}
+
+///|
+/// Fecha en palabras: "4 de enero". Vacía si la fecha no es válida.
+pub fn day_label(date : String) -> String {
+  guard split_date(date) is Some((month, day)) else { return "" }
+  "\{day} de \{month_names[month.month - 1].to_lower()}"
+}
+
+///|
+/// Fecha completa: "Lunes 4 de enero de 2027".
+pub fn full_label(date : String) -> String {
+  guard split_date(date) is Some((month, day)) else { return "" }
+  let weekday = weekday_names[(month.leading_blanks() + day - 1) % 7]
+  "\{weekday} \{day_label(date)} de \{month.year}"
 }

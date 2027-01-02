@@ -25,6 +25,8 @@ function moonbit() {
 export default defineConfig({
   plugins: [moonbit()],
   clearScreen: false,
+  // La política de seguridad no admite imágenes ni fuentes incrustadas como data:.
+  build: { assetsInlineLimit: 0 },
   server: {
     port: 1420,
     strictPort: true,
