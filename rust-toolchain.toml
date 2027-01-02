@@ -1,0 +1,4 @@
+# version and tools of rust used
+[toolchain]
+channel = "stable"
+components = ["clippy", "rustfmt"]

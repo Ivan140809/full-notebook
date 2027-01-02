@@ -1,0 +1,29 @@
+# structure of the monorepo app 
+[workspace] 
+resolver = "3" # version del algoritmo
+members = [ # carpetas del workspace
+    "crates/domain",
+    "crates/application",
+    "crates/contracts",
+    "crates/infra-sqlite",
+    "apps/client/src-tauri",
+]
+
+# shared metadata
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+# dependencies and routes
+[workspace.dependencies]
+domain = { path = "crates/domain" }
+application = { path = "crates/application" }
+contracts = { path = "crates/contracts" }
+infra-sqlite = { path = "crates/infra-sqlite" }
+
+# necessary libraries
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v7", "serde"] }
