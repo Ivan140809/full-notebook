@@ -8,10 +8,12 @@ fn[T] message(result : Result[T, @bridge.BridgeError]) -> Result[T, String] {
 
 ///|
 fn load_milestones(
+  calendar_id : String,
   month : @datetime.YearMonth,
   emit : @cmd.Emit[Msg],
 ) -> @cmd.Cmd {
   let request : @contracts.MilestoneRangeRequest = {
+    calendar_id,
     from: month.date(1),
     to: month.date(month.days()),
   }
@@ -22,7 +24,11 @@ fn load_milestones(
 
 ///|
 /// Crea el hito, o lo actualiza si el formulario está editando uno.
-fn save_milestone(form : MilestoneForm, emit : @cmd.Emit[Msg]) -> @cmd.Cmd {
+fn save_milestone(
+  calendar_id : String,
+  form : MilestoneForm,
+  emit : @cmd.Emit[Msg],
+) -> @cmd.Cmd {
   let milestone : @contracts.MilestoneInput = {
     title: form.title,
     description: form.description,
@@ -33,7 +39,11 @@ fn save_milestone(form : MilestoneForm, emit : @cmd.Emit[Msg]) -> @cmd.Cmd {
   }
   @cmd.attempt(result => emit(Saved(message(result))), () => {
     if form.editing == "" {
-      @bridge.invoke("create_milestone", milestone)
+      let request : @contracts.CreateMilestoneRequest = {
+        calendar_id,
+        milestone,
+      }
+      @bridge.invoke("create_milestone", request)
     } else {
       let request : @contracts.UpdateMilestoneRequest = {
         id: form.editing,

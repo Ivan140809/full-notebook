@@ -2,37 +2,95 @@
 using @html {h2, li, p, section, ul}
 
 ///|
-fn day_detail(model : Model, emit : @cmd.Emit[Msg]) -> Html {
+/// Panel que se abre al pulsar un día o un hito.
+fn panel(model : Model, emit : @cmd.Emit[Msg]) -> Html {
+  let (title, content) : (String, Html) = match model.panel {
+    Closed => return div("")
+    Day => day_list(model, emit)
+    Form => (form_title(model.form), milestone_form(model, emit))
+    Detail(id) =>
+      match
+        model.milestones.iter().find_first(milestone => milestone.id == id) {
+        Some(milestone) =>
+          (milestone.title, milestone_detail(model, milestone, emit))
+        None => day_list(model, emit)
+      }
+  }
+  section(class="panel", attrs=@html.Attrs::build().aria_label(title), [
+    div(class="panel-header", [
+      h2(title),
+      button(
+        class="button button-icon",
+        type_="button",
+        title="Cerrar",
+        on_click=emit(PanelClosed),
+        attrs=@html.Attrs::build().aria_label("Cerrar"),
+        @components.close_icon(),
+      ),
+    ]),
+    alert(model),
+    content,
+  ])
+}
+
+///|
+fn day_list(model : Model, emit : @cmd.Emit[Msg]) -> (String, Html) {
   let milestones = model.milestones_on(model.selected)
-  section(class="milestones", [
-    h2("Hitos del \{model.selected}"),
+  let date = @datetime.day_label(model.selected)
+  let title = if milestones.length() == 1 {
+    "Hito del \{date}"
+  } else {
+    "Hitos del \{date}"
+  }
+  let content = div(class="milestones", [
     if milestones.is_empty() {
       p(class="muted", "No hay hitos este día.")
     } else {
       ul(
         class="milestones",
-        milestones.map(milestone => milestone_item(model, milestone, emit)),
+        milestones.map(milestone => li(milestone_row(milestone, emit))),
       )
     },
+    action("Añadir hito", "button button-primary", model, emit(AddStarted)),
   ])
+  (title, content)
 }
 
 ///|
-fn milestone_item(
+fn milestone_row(
+  milestone : @contracts.MilestoneDto,
+  emit : @cmd.Emit[Msg],
+) -> Html {
+  button(
+    class="milestone",
+    type_="button",
+    style=["--tone: \{milestone.color}"],
+    on_click=emit(MilestoneOpened(milestone)),
+    [
+      span(class="milestone-title", milestone.title),
+      span(class="muted", time_label(milestone)),
+    ],
+  )
+}
+
+///|
+fn milestone_detail(
   model : Model,
   milestone : @contracts.MilestoneDto,
   emit : @cmd.Emit[Msg],
 ) -> Html {
-  let time = if milestone.time == "" { "Todo el día" } else { milestone.time }
-  let detail = if milestone.location == "" {
-    time
-  } else {
-    "\{time}, \{milestone.location}"
+  let lines : Array[Html] = [
+    p(@datetime.full_label(milestone.date)),
+    p(class="muted", time_label(milestone)),
+  ]
+  if milestone.location != "" {
+    lines.push(p(class="muted", milestone.location))
   }
-  li(class="milestone", style=["border-left-color: \{milestone.color}"], [
-    p(class="milestone-title", milestone.title),
-    p(class="muted", detail),
-    p(class="milestone-description", milestone.description),
+  if milestone.description != "" {
+    lines.push(p(class="milestone-description", milestone.description))
+  }
+  div(class="milestones", [
+    div(class="detail", style=["--tone: \{milestone.color}"], lines),
     if model.deleting == milestone.id {
       div(class="actions", [
         span("¿Eliminar este hito?"),
@@ -51,6 +109,15 @@ fn milestone_item(
       ])
     },
   ])
+}
+
+///|
+fn time_label(milestone : @contracts.MilestoneDto) -> String {
+  if milestone.time == "" {
+    "Todo el día"
+  } else {
+    milestone.time
+  }
 }
 
 ///|

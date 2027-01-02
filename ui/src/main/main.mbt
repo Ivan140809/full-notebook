@@ -1,5 +1,5 @@
 ///|
-/// calendario en pantalla
+/// arranca la app en el menú de calendarios
 fn main {
-  @rabbita.new(@calendar.calendar).mount("app")
+  @rabbita.new(@app.app).mount("app")
 }

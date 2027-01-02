@@ -1,3 +1,5 @@
+@import "@fontsource-variable/plus-jakarta-sans";
+
 *,
 *::before,
 *::after {
@@ -6,9 +8,11 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
+  background: var(--night);
   color: var(--text);
-  font: 16px/1.5 system-ui, sans-serif;
+  font: 16px/1.5 "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  word-spacing: 0.1em;
 }
 
 h1,

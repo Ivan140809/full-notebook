@@ -1,0 +1,11 @@
+import {
+  "fullnotebook/ui/components",
+  "fullnotebook/ui/core/bridge",
+  "fullnotebook/ui/core/contracts",
+  "fullnotebook/ui/core/datetime",
+  "moonbit-community/rabbita",
+  "moonbit-community/rabbita/cmd",
+  "moonbit-community/rabbita/html",
+}
+
+supported_targets = "js"

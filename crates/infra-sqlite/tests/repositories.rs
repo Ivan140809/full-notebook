@@ -3,8 +3,8 @@ use std::{path::Path, sync::Arc};
 use application::{calendar::CalendarService, error::AppError};
 use chrono::{NaiveDate, NaiveTime};
 use domain::{
-    calendar::{CalendarEvent, MilestoneDraft},
-    shared::{clock::SystemClock, ids::MilestoneId},
+    calendar::{CalendarDraft, CalendarEvent, MilestoneDraft},
+    shared::{clock::SystemClock, ids::{CalendarId, MilestoneId}},
 };
 use infra_sqlite::SqliteUnitOfWork;
 use rusqlite::Connection;
@@ -31,6 +31,15 @@ fn draft(title: &str, date: NaiveDate) -> MilestoneDraft {
     }
 }
 
+fn calendar_draft(name: &str) -> CalendarDraft {
+    CalendarDraft {
+        name: name.into(),
+        color: "#8b5cf6".into(),
+        color_end: "#2dd4bf".into(),
+        ends_on: None,
+    }
+}
+
 fn event_kinds(path: &Path) -> Vec<String> {
     Connection::open(path)
         .unwrap()
@@ -48,14 +57,15 @@ fn milestones_survive_a_restart_in_order() {
     let path = dir.path().join("test.db");
 
     let app = service(&path);
+    let calendar = app.create_calendar(&calendar_draft("Personal")).unwrap().id;
     let mut timed = draft("Con hora", day(5));
     timed.time = NaiveTime::from_hms_opt(9, 30, 0);
-    let timed = app.create_milestone(&timed).unwrap();
-    app.create_milestone(&draft("Todo el día", day(5))).unwrap();
-    app.create_milestone(&draft("Fuera", day(20))).unwrap();
+    let timed = app.create_milestone(calendar, &timed).unwrap();
+    app.create_milestone(calendar, &draft("Todo el día", day(5))).unwrap();
+    app.create_milestone(calendar, &draft("Fuera", day(20))).unwrap();
     drop(app);
 
-    let found = service(&path).list_milestones(day(1), day(5)).unwrap();
+    let found = service(&path).list_milestones(None, day(1), day(5)).unwrap();
     assert_eq!(found.len(), 2);
     assert_eq!(found[0].title, "Todo el día");
     assert_eq!(found[1], timed);
@@ -66,7 +76,8 @@ fn edits_and_deletes_record_their_events() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("test.db");
     let app = service(&path);
-    let original = app.create_milestone(&draft("Antes", day(5))).unwrap();
+    let calendar = app.create_calendar(&calendar_draft("Personal")).unwrap().id;
+    let original = app.create_milestone(calendar, &draft("Antes", day(5))).unwrap();
 
     let mut change = draft("Después", day(8));
     change.color = "#d64545".into();
@@ -74,13 +85,18 @@ fn edits_and_deletes_record_their_events() {
     assert_eq!(edited.id, original.id);
     assert_eq!(edited.created_at, original.created_at);
     assert_eq!(edited.color.as_str(), "#d64545");
-    assert_eq!(app.list_milestones(day(1), day(31)).unwrap(), vec![edited]);
+    assert_eq!(app.list_milestones(None, day(1), day(31)).unwrap(), vec![edited]);
 
     app.delete_milestone(original.id).unwrap();
-    assert!(app.list_milestones(day(1), day(31)).unwrap().is_empty());
+    assert!(app.list_milestones(None, day(1), day(31)).unwrap().is_empty());
     assert_eq!(
         event_kinds(&path),
-        ["milestone_created", "milestone_updated", "milestone_deleted"]
+        [
+            "calendar_created",
+            "milestone_created",
+            "milestone_updated",
+            "milestone_deleted"
+        ]
     );
 }
 
@@ -89,7 +105,8 @@ fn a_failed_operation_saves_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("test.db");
     let app = service(&path);
-    let saved = app.create_milestone(&draft("Intacto", day(5))).unwrap();
+    let calendar = app.create_calendar(&calendar_draft("Personal")).unwrap().id;
+    let saved = app.create_milestone(calendar, &draft("Intacto", day(5))).unwrap();
 
     let missing = MilestoneId::new();
     assert!(matches!(
@@ -105,12 +122,16 @@ fn a_failed_operation_saves_nothing() {
         Err(AppError::Domain(_))
     ));
 
-    assert_eq!(app.list_milestones(day(1), day(31)).unwrap(), vec![saved]);
-    assert_eq!(event_kinds(&path), ["milestone_created"]);
+    assert!(matches!(
+        app.create_milestone(CalendarId::new(), &draft("Huérfano", day(5))),
+        Err(AppError::NotFound(_))
+    ));
+    assert_eq!(app.list_milestones(None, day(1), day(31)).unwrap(), vec![saved]);
+    assert_eq!(event_kinds(&path), ["calendar_created", "milestone_created"]);
 }
 
 #[test]
-fn migration_keeps_milestones_and_gives_them_their_calendar_color() {
+fn migrations_keep_old_milestones_inside_an_initial_calendar() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("test.db");
     let id = MilestoneId::new();
@@ -136,15 +157,91 @@ fn migration_keeps_milestones_and_gives_them_their_calendar_color() {
     .unwrap();
     drop(old);
 
-    let found = service(&path).list_milestones(day(1), day(31)).unwrap();
+    let app = service(&path);
+    let calendars = app.list_calendars().unwrap();
+    assert_eq!(calendars.len(), 1);
+    let found = app
+        .list_milestones(Some(calendars[0].id), day(1), day(31))
+        .unwrap();
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].color.as_str(), "#aa00bb");
 
-    assert_eq!(event_kinds(&path), ["milestone_created"]);
-    let payload: String = Connection::open(&path)
+    // El calendario se envía antes que el hito que contiene.
+    let events: Vec<CalendarEvent> = Connection::open(&path)
         .unwrap()
-        .query_row("SELECT payload FROM outbox_events", [], |row| row.get(0))
-        .unwrap();
-    let event: CalendarEvent = serde_json::from_str(&payload).unwrap();
-    assert_eq!(event, CalendarEvent::MilestoneCreated(found[0].clone()));
+        .prepare("SELECT payload FROM outbox_events ORDER BY seq")
+        .unwrap()
+        .query_map([], |row| row.get::<_, String>(0))
+        .unwrap()
+        .map(|payload| serde_json::from_str(&payload.unwrap()).unwrap())
+        .collect();
+    assert_eq!(
+        events,
+        [
+            CalendarEvent::CalendarCreated(calendars[0].clone()),
+            CalendarEvent::MilestoneCreated(found[0].clone()),
+        ]
+    );
+}
+
+#[test]
+fn a_new_install_starts_without_calendars() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("test.db");
+    assert!(service(&path).list_calendars().unwrap().is_empty());
+    assert!(event_kinds(&path).is_empty());
+}
+
+#[test]
+fn each_calendar_lists_only_its_milestones() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = service(&dir.path().join("test.db"));
+    let first = app.create_calendar(&calendar_draft("Horario")).unwrap();
+    let second = app.create_calendar(&calendar_draft("Reuniones")).unwrap();
+    let class = app.create_milestone(first.id, &draft("Clase", day(5))).unwrap();
+    app.create_milestone(second.id, &draft("Equipo", day(5))).unwrap();
+
+    assert_eq!(app.list_calendars().unwrap(), vec![first.clone(), second]);
+    let only_first = app.list_milestones(Some(first.id), day(1), day(31)).unwrap();
+    assert_eq!(only_first, vec![class]);
+    assert_eq!(app.list_milestones(None, day(1), day(31)).unwrap().len(), 2);
+}
+
+#[test]
+fn a_calendar_can_be_renamed_blended_and_made_temporary() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("test.db");
+    let app = service(&path);
+    let original = app.create_calendar(&calendar_draft("Viaje")).unwrap();
+
+    let mut change = calendar_draft("Viaje a Perú");
+    change.color_end = "#fbbf24".into();
+    change.ends_on = Some(day(20));
+    let edited = app.update_calendar(original.id, &change).unwrap();
+
+    assert_eq!(edited.created_at, original.created_at);
+    assert_eq!(edited.ends_on, Some(day(20)));
+    assert_eq!(app.list_calendars().unwrap(), vec![edited]);
+    assert_eq!(event_kinds(&path), ["calendar_created", "calendar_updated"]);
+}
+
+#[test]
+fn deleting_a_calendar_removes_only_its_milestones() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("test.db");
+    let app = service(&path);
+    let gone = app.create_calendar(&calendar_draft("Viejo")).unwrap();
+    let kept = app.create_calendar(&calendar_draft("Actual")).unwrap();
+    app.create_milestone(gone.id, &draft("Se va", day(5))).unwrap();
+    let stays = app.create_milestone(kept.id, &draft("Se queda", day(5))).unwrap();
+
+    app.delete_calendar(gone.id).unwrap();
+
+    assert_eq!(app.list_calendars().unwrap(), vec![kept]);
+    assert_eq!(app.list_milestones(None, day(1), day(31)).unwrap(), vec![stays]);
+    assert_eq!(event_kinds(&path).last().unwrap(), "calendar_deleted");
+    assert!(matches!(
+        app.delete_calendar(gone.id),
+        Err(AppError::NotFound(_))
+    ));
 }

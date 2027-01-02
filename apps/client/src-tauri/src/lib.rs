@@ -11,6 +11,10 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::calendar::create_calendar,
+            commands::calendar::update_calendar,
+            commands::calendar::delete_calendar,
+            commands::calendar::list_calendars,
             commands::calendar::create_milestone,
             commands::calendar::update_milestone,
             commands::calendar::delete_milestone,

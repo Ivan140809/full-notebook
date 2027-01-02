@@ -1,0 +1,9 @@
+import {
+  "fullnotebook/ui/core/contracts",
+  "fullnotebook/ui/features/calendar",
+  "fullnotebook/ui/features/calendars",
+  "moonbit-community/rabbita",
+  "moonbit-community/rabbita/html",
+}
+
+supported_targets = "js"

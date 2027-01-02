@@ -1,5 +1,5 @@
 ///|
-/// Tres puntos: más opciones.
+/// more options of colors
 pub fn more_icon() -> @html.Html {
   icon([
     @svg.circle(cx=5, cy=12, r=2, fill="currentColor"),
@@ -9,18 +9,35 @@ pub fn more_icon() -> @html.Html {
 }
 
 ///|
-/// Pincel con la punta pintada del color indicado.
-pub fn brush_icon(tip : String) -> @html.Html {
+pub fn close_icon() -> @html.Html {
   icon([
     @svg.path(
-      d="M20 3 L10 12 L13 15 L21 4 Z",
+      d="M6 6 L18 18 M18 6 L6 18",
       fill="none",
       stroke="currentColor",
       stroke_width=2,
     ),
+  ])
+}
+
+///|
+pub fn back_icon() -> @html.Html {
+  icon([
     @svg.path(
-      d="M9 13 C5 13 6 18 3 19 C7 22 13 20 12 16 Z",
-      fill=tip,
+      d="M15 5 L8 12 L15 19",
+      fill="none",
+      stroke="currentColor",
+      stroke_width=2,
+    ),
+  ])
+}
+
+///|
+pub fn plus_icon() -> @html.Html {
+  icon([
+    @svg.path(
+      d="M12 4 L12 20 M4 12 L20 12",
+      fill="none",
       stroke="currentColor",
       stroke_width=2,
     ),

@@ -3,6 +3,9 @@ pub(all) enum Msg {
   PreviousMonth
   NextMonth
   DaySelected(String)
+  MilestoneOpened(@contracts.MilestoneDto)
+  PanelClosed
+  AddStarted
   MilestonesLoaded(
     @datetime.YearMonth,
     Result[Array[@contracts.MilestoneDto], String],
@@ -11,13 +14,12 @@ pub(all) enum Msg {
   DescriptionChanged(String)
   LocationChanged(String)
   ColorChanged(String)
-  MoreColorsToggled
   DateChanged(String)
   TimeChanged(String)
   Submitted
   Saved(Result[@contracts.MilestoneDto, String])
   EditStarted(@contracts.MilestoneDto)
-  EditCancelled
+  FormCancelled
   DeleteRequested(String)
   DeleteCancelled
   DeleteConfirmed(String)
@@ -35,6 +37,29 @@ pub fn update(
     PreviousMonth => show_month(model, model.month.previous(), emit)
     NextMonth => show_month(model, model.month.next(), emit)
     DaySelected(date) => (select_day(model, date), @cmd.none)
+    MilestoneOpened(milestone) =>
+      (
+        {
+          ..model,
+          selected: milestone.date,
+          panel: Detail(milestone.id),
+          deleting: "",
+          error: "",
+        },
+        @cmd.none,
+      )
+    PanelClosed =>
+      (
+        {
+          ..model,
+          panel: Closed,
+          form: MilestoneForm::blank(model.selected, form.color),
+          deleting: "",
+          error: "",
+        },
+        @cmd.none,
+      )
+    AddStarted => (add_milestone(model), @cmd.none)
     // Una respuesta tardía de otro mes no debe pisar el mes visible.
     MilestonesLoaded(month, Ok(milestones)) =>
       if month == model.month {
@@ -48,8 +73,6 @@ pub fn update(
     LocationChanged(location) =>
       ({ ..model, form: { ..form, location, }, }, @cmd.none)
     ColorChanged(color) => ({ ..model, form: { ..form, color, }, }, @cmd.none)
-    MoreColorsToggled =>
-      ({ ..model, more_colors: !model.more_colors, }, @cmd.none)
     DateChanged(date) => ({ ..model, form: { ..form, date, }, }, @cmd.none)
     TimeChanged(time) => ({ ..model, form: { ..form, time, }, }, @cmd.none)
     Submitted =>
@@ -58,7 +81,10 @@ pub fn update(
       } else if form.date == "" {
         ({ ..model, error: "La fecha es obligatoria", }, @cmd.none)
       } else {
-        ({ ..model, saving: true, error: "", }, save_milestone(form, emit))
+        (
+          { ..model, saving: true, error: "", },
+          save_milestone(model.calendar.id, form, emit),
+        )
       }
     // Va al día del hito guardado, que puede ser de otro mes.
     Saved(Ok(milestone)) => {
@@ -70,16 +96,21 @@ pub fn update(
           ..model,
           month,
           selected: milestone.date,
+          // Se ve al momento; la recarga pone el orden definitivo.
           milestones: if month == model.month {
-            model.milestones
+            [
+              ..model.milestones.filter(other => other.id != milestone.id),
+              milestone,
+            ]
           } else {
-            []
+            [milestone]
           },
+          panel: Day,
           form: MilestoneForm::blank(milestone.date, milestone.color),
           deleting: "",
           saving: false,
         },
-        load_milestones(month, emit),
+        load_milestones(model.calendar.id, month, emit),
       )
     }
     EditStarted(milestone) =>
@@ -90,21 +121,26 @@ pub fn update(
           {
             ..model,
             form: MilestoneForm::edit(milestone),
+            panel: Form,
             deleting: "",
             error: "",
           },
           @cmd.none,
         )
       }
-    EditCancelled =>
-      (
-        {
-          ..model,
-          form: MilestoneForm::blank(model.selected, form.color),
-          error: "",
-        },
-        @cmd.none,
-      )
+    FormCancelled => {
+      let model = {
+        ..model,
+        form: MilestoneForm::blank(model.selected, form.color),
+        error: "",
+      }
+      let panel = if form.editing == "" {
+        day_or_closed(model)
+      } else {
+        Detail(form.editing)
+      }
+      ({ ..model, panel, }, @cmd.none)
+    }
     DeleteRequested(id) => ({ ..model, deleting: id, }, @cmd.none)
     DeleteCancelled => ({ ..model, deleting: "", }, @cmd.none)
     DeleteConfirmed(id) =>
@@ -113,21 +149,15 @@ pub fn update(
       } else {
         ({ ..model, saving: true, error: "", }, delete_milestone(id, emit))
       }
-    Deleted(id, Ok(_)) =>
-      (
-        {
-          ..model,
-          milestones: model.milestones.filter(milestone => milestone.id != id),
-          form: if form.editing == id {
-            MilestoneForm::blank(model.selected, form.color)
-          } else {
-            form
-          },
-          deleting: "",
-          saving: false,
-        },
-        @cmd.none,
-      )
+    Deleted(id, Ok(_)) => {
+      let model = {
+        ..model,
+        milestones: model.milestones.filter(milestone => milestone.id != id),
+        deleting: "",
+        saving: false,
+      }
+      ({ ..model, panel: day_or_closed(model), }, @cmd.none)
+    }
     MilestonesLoaded(_, Err(error)) => ({ ..model, error, }, @cmd.none)
     Saved(Err(error)) | Deleted(_, Err(error)) =>
       ({ ..model, saving: false, error, }, @cmd.none)
@@ -135,28 +165,52 @@ pub fn update(
 }
 
 ///|
-/// Un hito nuevo toma el día elegido; uno en edición conserva su fecha.
+/// Abre los hitos del día, o el formulario si todavía no tiene ninguno.
+/// Con un hito a medio escribir, pulsar un día solo le cambia la fecha.
 fn select_day(model : Model, date : String) -> Model {
-  {
-    ..model,
-    selected: date,
-    deleting: "",
-    form: if model.form.editing == "" {
-      { ..model.form, date, }
-    } else {
-      model.form
-    },
+  let model = { ..model, selected: date, deleting: "", error: "", }
+  if model.panel == Form && model.form.in_progress() {
+    { ..model, form: { ..model.form, date, }, }
+  } else if model.milestones_on(date).is_empty() {
+    add_milestone(model)
+  } else {
+    { ..model, panel: Day, }
   }
 }
 
 ///|
+fn add_milestone(model : Model) -> Model {
+  {
+    ..model,
+    panel: Form,
+    form: MilestoneForm::blank(model.selected, model.form.color),
+    error: "",
+  }
+}
+
+///|
+fn day_or_closed(model : Model) -> Panel {
+  if model.milestones_on(model.selected).is_empty() {
+    Closed
+  } else {
+    Day
+  }
+}
+
+///|
+/// Cierra el panel, salvo que haya un hito a medio escribir.
 fn show_month(
   model : Model,
   month : @datetime.YearMonth,
   emit : @cmd.Emit[Msg],
 ) -> (Model, @cmd.Cmd) {
+  let panel = if model.panel == Form && model.form.in_progress() {
+    Form
+  } else {
+    Closed
+  }
   (
-    { ..select_day(model, month.date(1)), month, milestones: [], error: "", },
-    load_milestones(month, emit),
+    { ..model, month, panel, milestones: [], deleting: "", error: "", },
+    load_milestones(model.calendar.id, month, emit),
   )
 }
