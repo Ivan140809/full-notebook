@@ -1,0 +1,8 @@
+import {
+  "fullnotebook/ui/features/calendar",
+  "moonbit-community/rabbita",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "js"

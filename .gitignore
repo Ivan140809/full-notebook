@@ -1,0 +1,7 @@
+# Ignore build artifacts and dependencies
+/target
+node_modules/
+ui/_build/
+ui/.mooncakes/
+ui/dist/
+.env

@@ -1,0 +1,12 @@
+# conectar y heredar la config del cargo raiz 
+[package]
+name = "domain"
+version.workspace = true
+edition.workspace = true
+
+# librerias externas que se nececitan en la capa
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
